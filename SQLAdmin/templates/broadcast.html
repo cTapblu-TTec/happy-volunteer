@@ -1,0 +1,55 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+<div class="col-12">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Массовая рассылка волонтерам</h3>
+    </div>
+    <div class="card-body">
+      {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+      {% endif %}
+
+      {% if state.is_running %}
+      <div class="alert alert-info">
+        <strong>Идет рассылка...</strong> Обновите страницу через несколько секунд для проверки прогресса.<br>
+        Отправлено: TG — <b>{{ state.tg_ok }}</b> (ошибок: {{ state.tg_err }}), VK — <b>{{ state.vk_ok }}</b> (ошибок: {{ state.vk_err }}).
+      </div>
+      {% elif state.finished_at %}
+      <div class="alert alert-success">
+        <strong>Последняя рассылка завершена ({{ state.finished_at }}):</strong><br>
+        Telegram: доставлено <b>{{ state.tg_ok }}</b>, ошибок <b>{{ state.tg_err }}</b>.<br>
+        ВКонтакте: доставлено <b>{{ state.vk_ok }}</b>, ошибок <b>{{ state.vk_err }}</b>.
+      </div>
+      {% endif %}
+
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label">Куда отправлять</label>
+          <select name="target" class="form-select">
+            <option value="all">Всем активным (Telegram + ВКонтакте)</option>
+            <option value="tg">Только Telegram</option>
+            <option value="vk">Только ВКонтакте</option>
+          </select>
+        </div>
+
+        <div class="mb-3 form-check">
+          <input type="checkbox" class="form-check-input" id="skip_vk_if_tg" name="skip_vk_if_tg">
+          <label class="form-check-label" for="skip_vk_if_tg">
+            Не дублировать во ВКонтакте, если сообщение успешно ушло в Telegram
+          </label>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Текст сообщения (HTML-теги &lt;b&gt;, &lt;i&gt; работают в TG и автоматически очищаются для ВК)</label>
+          <textarea name="text" rows="6" class="form-control" placeholder="Введите текст рассылки..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" {% if state.is_running %}disabled{% endif %}>
+          <i class="fa-solid fa-paper-plane me-1"></i> Запустить рассылку
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

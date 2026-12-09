@@ -1,0 +1,148 @@
+{% extends "sqladmin/layout.html" %}
+
+{% block content %}
+<div class="page-body">
+    <div class="container-xl">
+
+        <!-- КАРТОЧКИ СТАТИСТИКИ (EXISTING) -->
+        <div class="row row-cards mb-3">
+            <div class="col-sm-6 col-lg-4">
+                <div class="card card-sm border-start-wide border-primary">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto"><span class="bg-primary text-white avatar"><i
+                                    class="fa-solid fa-users"></i></span></div>
+                            <div class="col">
+                                <div class="font-weight-medium text-uppercase text-muted small">Всего юзеров</div>
+                                <div class="h3 m-0">{{ total_users }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card card-sm border-start-wide border-green">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto"><span class="bg-green text-white avatar"><i
+                                    class="fa-solid fa-toggle-on"></i></span></div>
+                            <div class="col">
+                                <div class="font-weight-medium text-uppercase text-muted small">Кнопок в боте</div>
+                                <div class="h3 m-0">{{ total_buttons }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card card-sm border-start-wide border-info">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto"><span class="bg-info text-white avatar"><i
+                                    class="fa-solid fa-mouse-pointer"></i></span></div>
+                            <div class="col">
+                                <div class="font-weight-medium text-uppercase text-muted small">Кликов сегодня</div>
+                                <div class="h3 m-0">{{ today_clicks }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- НОВЫЙ БЛОК: ОБЩАЯ СУММАРНАЯ СТАТИСТИКА (TotalStatistic) -->
+        <div class="row row-cards mb-3">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">Глобальные достижения</h3></div>
+                    <div class="list-group list-group-flush list-group-hoverable">
+                        {% for stat in total_stats_list %}
+                        <div class="list-group-item">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <span class="avatar bg-yellow-lt text-yellow">
+                                        <i class="fa-solid fa-medal"></i>
+                                    </span>
+                                </div>
+                                <div class="col text-truncate">
+                                    <span class="text-body d-block fw-bold">{{ stat.user.name }}</span>
+                                    <div class="d-block text-muted mt-n1 small">Мотив: <span
+                                            class="badge bg-gray-lt text-dark">{{ stat.motive }}</span></div>
+                                </div>
+                                <div class="col-auto">
+                                    <div class="text-center px-3">
+                                        <div class="small text-muted mb-1">Медали</div>
+                                        <div class="h4 m-0 text-yellow">{{ stat.total_medals }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-auto">
+                                    <div class="text-center px-3 border-start">
+                                        <div class="small text-muted mb-1">Всего кликов</div>
+                                        <div class="h4 m-0">{{ stat.total_clicks }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-auto">
+                                    <div class="text-center px-3 border-start">
+                                        <div class="small text-muted mb-1">Дней в боте</div>
+                                        <div class="h4 m-0 text-azure">{{ stat.days_active }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-auto d-none d-md-block">
+                                    <div class="small text-muted">Обновлено</div>
+                                    <div class="small">{{ stat.last_update.strftime('%d.%m %H:%M') }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ТАБЛИЦА АКТИВНОСТИ (EXISTING) -->
+        <div class="card">
+            <div class="card-header bg-light"><h3 class="card-title">Активность за сегодня: Юзеры / Кнопки</h3></div>
+            <div class="table-responsive" style="max-height: 500px;">
+                <table class="table table-vcenter table-bordered card-table text-nowrap table-hover">
+                    <thead class="sticky-top bg-white">
+                    <tr class="text-center">
+                        <th class="text-start" style="position: sticky; left: 0; background: #f8fafc; z-index: 10;">Имя
+                            - Звание (Всего)
+                        </th>
+                        {% for butt in list_buttons %}
+                        <th style="min-width: 80px;">
+                            <div class="small fw-bold text-truncate" style="max-width: 100px;">{{ butt.name }}</div>
+                            <div class="badge bg-purple-lt text-purple">{{ butt.clicks }}</div>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for user in list_users %}
+                    <tr class="text-center">
+                        <td class="text-start" style="position: sticky; left: 0; background: #fff; z-index: 5;">
+                            <strong>{{ user.name }}</strong>
+                            {% if user.rank %}<small class="text-muted">({{ user.rank }})</small>{% endif %}
+                            <span class="badge bg-blue-lt float-end">{{ user.clicks }}</span>
+                        </td>
+                        {% for butt in list_buttons %}
+                        {% set u_clicks = user.buttons[butt.name].clicks if butt.name in user.buttons else 0 %}
+                        <td class="{% if u_clicks > 0 %}bg-azure-lt text-azure fw-bold{% else %}text-secondary-light{% endif %}">
+                            {{ u_clicks if u_clicks > 0 else "—" }}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td class="text-center py-4 text-muted" colspan="{{ list_buttons|length + 1 }}">Нет данных за
+                            сегодня
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

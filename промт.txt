@@ -1,0 +1,36 @@
+Продолжаем работу над мультиплатформенным волонтерским ботом на Python.
+
+Стек: aiogram 3, vkbottle, SQLAlchemy 2.0 (asyncpg), PostgreSQL (порт 5433), Alembic, SQLAdmin, APScheduler, pydantic-settings, YandexGPT, pytest + pytest-asyncio.
+
+Что уже полностью реализовано и протестировано:
+1. Единый слой данных и инверсия зависимостей (database/storage.py):
+   - Вся бизнес-логика (TG, VK, SQLAdmin, планировщик, фильтры) работает только через контракт StorageProtocol и реализацию BotStorage (Read-Through кэш в RAM + отложенная запись Write-Behind через SendBuffer с атомарным flush() при shutdown).
+   - Умная работа с файловым кэшем cached_files (general_work/get_text.py): при сдвиге строки num_line (immediate=False) кэш строк в RAM сохраняется, а при перезаливке/удалении файла (immediate=True / reload_cache) автоматически инвалидируется.
+   - Автономная работа без Telegram: check_tg_available(), safe_tg_send(), хранение config.vk_api и универсальный отправитель utils/messenger.py с очисткой HTML-тегов для ВК.
+
+2. Модели и профили пользователей (database/models.py + Alembic):
+   - Поддержка двойных и раздельных аккаунтов TG + VK (tg_id, tg_user_name, tg_first_name, tg_last_name, vk_id, vk_first_name, vk_last_name).
+   - Имя и фамилия из ВК автоматически подтягиваются при обращении гостя, входе в меню и сбросе имени.
+   - Чистое отображение моделей в формах SQLAdmin через Base.__str__ (без тегов <Model(...)>).
+
+3. Слой ВКонтакте (vk_bot/):
+   - Блюпринты settings.py (фильтр func=_is_settings_or_input), callbacks.py, menu_and_buttons.py, мидлварь VkRoleMiddleware и клавиатуры keyboards.py (с учетом лимита VK API: макс. 6 строк для inline-клавиатуры).
+   - Весь пользовательский сценарий: регистрация гостей, выбор групп, выдача блоков (включая «Кнопка Х3» и выбор 1..10), раздел «Мои настройки».
+
+4. Система геймификации, медалей и рейтингов (utils/medals_service.py, database/db_medals.py):
+   - Таблицы medals (справочник правил с настраиваемыми порогами в SQLAdmin) и user_medals (журнал наград).
+   - 15 стартовых наград (ensure_default_medals): ежедневные (Топ-3 дня, Спринтер, Универсал — выдаются в 02:30 перед сбросом DayStatistic с утренним дайджестом в админ-чат), еженедельные (Герой недели, Марафон — по понедельникам в 03:00) и накопительные достижения (Первый шаг, 100/1000/10000 блоков, 7/30 дней, Ночной дозор, Оптовик).
+   - Автоматическое повышение званий (user.rank по сетке RANK_LADDER) при накоплении медалей с защитой кастомных званий, заданных админом.
+   - В меню «Мои настройки» в TG и VK добавлены: «🏅 Мои медали» (витрина всех наград с прогрессом и историей последних 5) и «🏆 Топ-10 волонтеров» (лидеры дня и зал славы за всё время + позиция текущего юзера).
+
+5. Веб-админка SQLAdmin (base_url=''):
+   - UserAdmin, UsDeletedAdmin (с переходом в корзину/обратно), GuestAdmin (массовое одобрение через storage.approve_guest), ButtonAdmin, GroupAdmin, MotiveAdmin, ModeratorAdmin, MedalAdmin, UserMedalAdmin.
+   - FileAdmin: загрузка/замена .txt (UTF-8), автоподсчет строк, сохранение num_line, <datalist> и сброс кэша.
+   - BroadcastAdmin (utils/broadcaster.py), UserLogsAdmin и AdminLogsAdmin (utils/log.py) + автосинхронизация кэша через MyModelView.
+
+6. Автотесты (tests/ + pytest.ini):
+   - Реализован in-memory FakeStorage в tests/conftest.py.
+   - Покрыты тестами: выдача блоков и парсинг «Х3» (test_general_work.py), кэш/буфер/одобрение гостей в BotStorage (test_storage.py), система медалей и витрина (test_medals.py), фильтры доступа и хендлеры TG/VK (test_filters_and_handlers.py).
+
+Задача на сегодня: [укажи здесь: например, «упаковка проекта в Docker / docker-compose» или «настройка ежедневных автобэкапов БД в Telegram» или новая фича].
+

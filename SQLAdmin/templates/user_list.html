@@ -1,0 +1,16 @@
+{% extends "sqladmin/list.html" %}
+
+{% block content_header %}
+{{ super() }}
+<div class="container-xl mt-2 mb-1 d-flex justify-content-end">
+    {% if model_view.identity == 'user' %}
+    <a href="/deleted/list" class="btn btn-outline-secondary btn-sm">
+        <i class="fa-solid fa-trash-can me-1"></i> Корзина пользователей (архив)
+    </a>
+    {% elif model_view.identity == 'deleted' %}
+    <a href="/user/list" class="btn btn-outline-primary btn-sm">
+        <i class="fa-solid fa-arrow-left me-1"></i> Вернуться к активным пользователям
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
